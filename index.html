@@ -1,0 +1,1330 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Soulfore — Solution for Events</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+<style>
+/* ══════════════════════════════════════
+   VARIÁVEIS — Identidade Soulfore
+══════════════════════════════════════ */
+:root {
+  --rosegold:      #C49A7A;
+  --rosegold-dark: #A67C5B;
+  --rosegold-light:#E8D5C4;
+  --rosegold-pale: #F7F0EA;
+  --charcoal:      #4A4A4A;
+  --charcoal-light:#7A7A7A;
+  --white:         #FFFFFF;
+  --off-white:     #FAFAF8;
+  --border:        #E8E2DC;
+  --shadow:        rgba(196,154,122,0.15);
+  --shadow-dark:   rgba(74,74,74,0.12);
+  --success:       #7BA68A;
+  --error:         #C47A7A;
+  --warning:       #C4A87A;
+  --info:          #7A9AC4;
+  --font-display:  'Cormorant Garamond', serif;
+  --font-body:     'DM Sans', sans-serif;
+  --radius:        8px;
+  --radius-lg:     16px;
+  --transition:    0.25s ease;
+}
+
+/* ══════════════════════════════════════ RESET */
+*,*::before,*::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: var(--font-body);
+  background: var(--off-white);
+  color: var(--charcoal);
+  min-height: 100vh;
+  font-size: 14px;
+  line-height: 1.6;
+}
+a { color: inherit; text-decoration: none; }
+button { cursor: pointer; font-family: var(--font-body); border: none; outline: none; }
+input, select, textarea { font-family: var(--font-body); outline: none; }
+img { max-width: 100%; display: block; }
+
+/* ══════════════════════════════════════ TOAST */
+#toast-container {
+  position: fixed; top: 80px; right: 20px; z-index: 9999;
+  display: flex; flex-direction: column; gap: 10px;
+}
+.toast {
+  background: var(--white); border-left: 4px solid var(--rosegold);
+  padding: 14px 20px; border-radius: var(--radius); min-width: 280px; max-width: 360px;
+  box-shadow: 0 4px 20px var(--shadow-dark); display: flex; align-items: center; gap: 12px;
+  animation: slideIn .3s ease; font-size: 13px; color: var(--charcoal);
+}
+.toast.success { border-color: var(--success); }
+.toast.error   { border-color: var(--error); }
+.toast.warning { border-color: var(--warning); }
+.toast i { font-size: 16px; color: var(--rosegold); }
+.toast.success i { color: var(--success); }
+.toast.error   i { color: var(--error); }
+@keyframes slideIn { from { transform: translateX(100px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes slideOut { to { transform: translateX(110%); opacity: 0; } }
+
+/* ══════════════════════════════════════ LOADING */
+#loading-overlay {
+  position: fixed; inset: 0; background: rgba(250,250,248,.85); z-index: 8888;
+  display: none; align-items: center; justify-content: center; flex-direction: column; gap: 16px;
+}
+#loading-overlay.active { display: flex; }
+.spinner {
+  width: 44px; height: 44px; border: 3px solid var(--rosegold-light);
+  border-top-color: var(--rosegold); border-radius: 50%;
+  animation: spin .8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ══════════════════════════════════════ TOPBAR */
+#topbar {
+  background: var(--white); border-bottom: 1px solid var(--border);
+  position: sticky; top: 0; z-index: 999;
+  box-shadow: 0 2px 12px var(--shadow);
+}
+.topbar-inner {
+  max-width: 1200px; margin: 0 auto; padding: 0 20px;
+  display: grid; grid-template-columns: auto 1fr auto;
+  align-items: center; gap: 20px; height: 64px;
+}
+.logo { display: flex; align-items: center; gap: 10px; }
+.logo img { height: 36px; width: auto; }
+.logo-text { font-family: var(--font-display); font-size: 20px; font-weight: 500; color: var(--charcoal); letter-spacing: .5px; }
+.logo-sub  { font-size: 10px; color: var(--charcoal-light); letter-spacing: 2px; text-transform: uppercase; line-height: 1; }
+
+/* BARRA DE BUSCA */
+.search-bar {
+  display: flex; align-items: center;
+  background: var(--off-white); border: 1.5px solid var(--border);
+  border-radius: 24px; overflow: hidden; transition: border-color var(--transition);
+}
+.search-bar:focus-within { border-color: var(--rosegold); }
+.search-bar input {
+  flex: 1; padding: 9px 16px; background: transparent;
+  border: none; font-size: 13px; color: var(--charcoal);
+}
+.search-bar input::placeholder { color: var(--charcoal-light); }
+.search-bar button {
+  padding: 9px 18px; background: var(--rosegold); color: var(--white);
+  font-size: 13px; transition: background var(--transition);
+}
+.search-bar button:hover { background: var(--rosegold-dark); }
+
+/* NAV ICONS */
+.nav-icons { display: flex; align-items: center; gap: 4px; }
+.nav-icon-btn {
+  position: relative; width: 42px; height: 42px;
+  border-radius: 50%; background: transparent;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--charcoal); font-size: 16px;
+  transition: background var(--transition), color var(--transition);
+}
+.nav-icon-btn:hover { background: var(--rosegold-pale); color: var(--rosegold); }
+.nav-badge {
+  position: absolute; top: 6px; right: 6px;
+  background: var(--rosegold); color: white;
+  font-size: 10px; min-width: 16px; height: 16px;
+  border-radius: 8px; display: flex; align-items: center; justify-content: center;
+  padding: 0 4px; font-weight: 600;
+}
+
+/* ══════════════════════════════════════ CATEGORY NAV */
+#cat-nav {
+  background: var(--white); border-bottom: 1px solid var(--border);
+}
+.cat-nav-inner {
+  max-width: 1200px; margin: 0 auto; padding: 0 20px;
+  display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none;
+}
+.cat-nav-inner::-webkit-scrollbar { display: none; }
+.cat-btn {
+  padding: 10px 16px; font-size: 12px; font-weight: 500;
+  white-space: nowrap; border-radius: var(--radius);
+  background: transparent; color: var(--charcoal-light);
+  transition: all var(--transition); letter-spacing: .3px;
+}
+.cat-btn:hover, .cat-btn.active {
+  color: var(--rosegold); background: var(--rosegold-pale);
+}
+
+/* ══════════════════════════════════════ VIEWS */
+.view { display: none; }
+.view.active { display: block; }
+
+/* ══════════════════════════════════════ HOME */
+.banner {
+  background: linear-gradient(135deg, #F7F0EA 0%, #EDD9C8 50%, #E8CFB8 100%);
+  padding: 60px 20px;
+}
+.banner-inner { max-width: 1200px; margin: 0 auto; display: flex; align-items: center; gap: 40px; }
+.banner-text { flex: 1; }
+.banner-eyebrow {
+  font-size: 11px; letter-spacing: 4px; text-transform: uppercase;
+  color: var(--rosegold); font-weight: 500; margin-bottom: 12px;
+}
+.banner-title {
+  font-family: var(--font-display); font-size: clamp(36px, 5vw, 60px);
+  font-weight: 300; line-height: 1.15; color: var(--charcoal);
+  margin-bottom: 16px;
+}
+.banner-title em { font-style: italic; color: var(--rosegold-dark); }
+.banner-desc { color: var(--charcoal-light); font-size: 14px; max-width: 440px; margin-bottom: 28px; line-height: 1.7; }
+.banner-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+.banner-img { flex-shrink: 0; width: 320px; }
+.banner-img img { border-radius: var(--radius-lg); width: 100%; object-fit: cover; height: 360px; box-shadow: 0 20px 60px var(--shadow); }
+
+/* SECTION */
+.section { max-width: 1200px; margin: 0 auto; padding: 48px 20px; }
+.section-header { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 28px; }
+.section-title { font-family: var(--font-display); font-size: 26px; font-weight: 400; color: var(--charcoal); }
+.section-link { font-size: 13px; color: var(--rosegold); transition: opacity var(--transition); }
+.section-link:hover { opacity: .7; }
+
+/* PRODUCT GRID */
+.product-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 20px;
+}
+.product-card {
+  background: var(--white); border-radius: var(--radius-lg);
+  overflow: hidden; box-shadow: 0 2px 12px var(--shadow-dark);
+  transition: transform var(--transition), box-shadow var(--transition);
+  cursor: pointer;
+}
+.product-card:hover { transform: translateY(-4px); box-shadow: 0 8px 32px var(--shadow); }
+.product-card-img {
+  position: relative; aspect-ratio: 3/4; overflow: hidden; background: var(--rosegold-pale);
+}
+.product-card-img img { width: 100%; height: 100%; object-fit: cover; transition: transform .4s ease; }
+.product-card:hover .product-card-img img { transform: scale(1.06); }
+.fav-btn {
+  position: absolute; top: 10px; right: 10px;
+  width: 34px; height: 34px; border-radius: 50%;
+  background: rgba(255,255,255,.9); color: var(--charcoal-light);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; transition: all var(--transition); z-index: 2;
+}
+.fav-btn:hover, .fav-btn.active { color: var(--error); background: white; }
+.fav-btn.active { color: var(--error); }
+.badge-estoque {
+  position: absolute; bottom: 10px; left: 10px;
+  background: rgba(255,255,255,.92); font-size: 11px; padding: 3px 9px;
+  border-radius: 20px; color: var(--charcoal); font-weight: 500;
+}
+.badge-estoque.low { color: var(--error); }
+.product-card-body { padding: 14px 16px 16px; }
+.product-category { font-size: 10px; text-transform: uppercase; letter-spacing: 2px; color: var(--rosegold); margin-bottom: 6px; }
+.product-name { font-family: var(--font-display); font-size: 16px; font-weight: 400; color: var(--charcoal); margin-bottom: 4px; line-height: 1.3; }
+.product-size  { font-size: 11px; color: var(--charcoal-light); margin-bottom: 10px; }
+.product-price { font-size: 17px; font-weight: 500; color: var(--rosegold-dark); }
+.product-price small { font-size: 11px; color: var(--charcoal-light); font-weight: 400; }
+.product-card-actions { display: flex; gap: 8px; margin-top: 12px; }
+
+/* ══════════════════════════════════════ CATALOG */
+#view-catalog .catalog-wrapper {
+  max-width: 1200px; margin: 0 auto; padding: 28px 20px;
+  display: grid; grid-template-columns: 240px 1fr; gap: 28px;
+}
+.filter-sidebar { background: var(--white); border-radius: var(--radius-lg); padding: 24px; height: fit-content; box-shadow: 0 2px 12px var(--shadow-dark); }
+.filter-title { font-family: var(--font-display); font-size: 18px; font-weight: 400; margin-bottom: 20px; color: var(--charcoal); }
+.filter-group { margin-bottom: 20px; }
+.filter-group label { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 2px; color: var(--rosegold); margin-bottom: 8px; font-weight: 500; }
+.filter-group select, .filter-group input {
+  width: 100%; padding: 9px 12px; border: 1.5px solid var(--border);
+  border-radius: var(--radius); font-size: 13px; color: var(--charcoal);
+  background: var(--off-white); transition: border-color var(--transition);
+}
+.filter-group select:focus, .filter-group input:focus { border-color: var(--rosegold); }
+.filter-row { display: flex; gap: 8px; }
+.filter-row input { flex: 1; }
+.filter-clear { width: 100%; padding: 9px; background: transparent; border: 1.5px solid var(--border); color: var(--charcoal-light); border-radius: var(--radius); font-size: 12px; transition: all var(--transition); margin-top: 4px; }
+.filter-clear:hover { border-color: var(--rosegold); color: var(--rosegold); }
+.catalog-results-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+.results-count { font-size: 13px; color: var(--charcoal-light); }
+.sort-select { padding: 7px 12px; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 12px; color: var(--charcoal); background: var(--white); }
+
+/* ══════════════════════════════════════ PRODUCT DETAIL */
+#view-product .product-detail {
+  max-width: 1100px; margin: 0 auto; padding: 40px 20px;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 56px;
+}
+.product-gallery { position: relative; }
+.gallery-main { aspect-ratio: 3/4; border-radius: var(--radius-lg); overflow: hidden; background: var(--rosegold-pale); margin-bottom: 12px; }
+.gallery-main img { width: 100%; height: 100%; object-fit: cover; }
+.gallery-thumbs { display: flex; gap: 8px; }
+.gallery-thumb {
+  width: 70px; height: 90px; border-radius: 8px; overflow: hidden;
+  cursor: pointer; border: 2px solid transparent; transition: border-color var(--transition); background: var(--rosegold-pale);
+}
+.gallery-thumb.active { border-color: var(--rosegold); }
+.gallery-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.detail-info { padding-top: 8px; }
+.detail-category { font-size: 11px; text-transform: uppercase; letter-spacing: 3px; color: var(--rosegold); margin-bottom: 8px; }
+.detail-name { font-family: var(--font-display); font-size: 36px; font-weight: 300; line-height: 1.2; color: var(--charcoal); margin-bottom: 12px; }
+.detail-price { font-size: 28px; font-weight: 500; color: var(--rosegold-dark); margin-bottom: 6px; }
+.detail-price small { font-size: 13px; color: var(--charcoal-light); font-weight: 400; }
+.detail-desc { color: var(--charcoal-light); font-size: 14px; line-height: 1.75; margin-bottom: 24px; }
+.detail-attrs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 24px; }
+.attr-tag {
+  padding: 6px 14px; background: var(--rosegold-pale);
+  border-radius: 20px; font-size: 12px; color: var(--charcoal); font-weight: 500;
+}
+.date-picker-group { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+.date-picker-group > div { display: flex; flex-direction: column; gap: 6px; }
+.date-picker-group label { font-size: 11px; text-transform: uppercase; letter-spacing: 2px; color: var(--rosegold); font-weight: 500; }
+.date-picker-group input {
+  padding: 10px 12px; border: 1.5px solid var(--border); border-radius: var(--radius);
+  font-size: 13px; color: var(--charcoal); background: var(--off-white);
+  transition: border-color var(--transition);
+}
+.date-picker-group input:focus { border-color: var(--rosegold); }
+.detail-policy { background: var(--rosegold-pale); border-radius: var(--radius); padding: 16px; font-size: 12px; color: var(--charcoal-light); line-height: 1.6; margin-bottom: 20px; }
+.detail-policy strong { color: var(--rosegold-dark); font-size: 11px; text-transform: uppercase; letter-spacing: 1px; display: block; margin-bottom: 6px; }
+
+/* ══════════════════════════════════════ CART */
+#view-cart .cart-wrapper {
+  max-width: 1000px; margin: 0 auto; padding: 40px 20px;
+  display: grid; grid-template-columns: 1fr 340px; gap: 28px;
+}
+.cart-items { display: flex; flex-direction: column; gap: 16px; }
+.cart-item {
+  background: var(--white); border-radius: var(--radius-lg);
+  padding: 16px; display: flex; gap: 16px; align-items: flex-start;
+  box-shadow: 0 2px 12px var(--shadow-dark);
+}
+.cart-item-img { width: 80px; height: 100px; border-radius: 8px; object-fit: cover; background: var(--rosegold-pale); flex-shrink: 0; }
+.cart-item-info { flex: 1; }
+.cart-item-name { font-family: var(--font-display); font-size: 17px; font-weight: 400; margin-bottom: 4px; }
+.cart-item-meta { font-size: 12px; color: var(--charcoal-light); margin-bottom: 8px; }
+.cart-item-price { font-weight: 500; color: var(--rosegold-dark); font-size: 16px; }
+.cart-qty { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.qty-btn {
+  width: 28px; height: 28px; border-radius: 50%;
+  background: var(--rosegold-pale); color: var(--charcoal);
+  display: flex; align-items: center; justify-content: center; font-size: 14px;
+  transition: background var(--transition);
+}
+.qty-btn:hover { background: var(--rosegold-light); }
+.qty-value { font-size: 14px; font-weight: 500; min-width: 24px; text-align: center; }
+.cart-item-remove { color: var(--error); font-size: 16px; padding: 4px; opacity: .6; transition: opacity var(--transition); }
+.cart-item-remove:hover { opacity: 1; }
+.cart-empty { text-align: center; padding: 80px 20px; color: var(--charcoal-light); }
+.cart-empty i { font-size: 48px; color: var(--rosegold-light); margin-bottom: 16px; }
+.cart-empty p { font-family: var(--font-display); font-size: 22px; margin-bottom: 8px; }
+
+/* ORDER SUMMARY */
+.order-summary {
+  background: var(--white); border-radius: var(--radius-lg);
+  padding: 24px; height: fit-content; box-shadow: 0 2px 12px var(--shadow-dark);
+  position: sticky; top: 80px;
+}
+.summary-title { font-family: var(--font-display); font-size: 20px; font-weight: 400; margin-bottom: 20px; }
+.summary-row { display: flex; justify-content: space-between; font-size: 13px; color: var(--charcoal-light); margin-bottom: 10px; }
+.summary-row.total { font-size: 16px; font-weight: 600; color: var(--charcoal); border-top: 1px solid var(--border); padding-top: 12px; margin-top: 8px; }
+.summary-row.sinal { color: var(--rosegold-dark); font-weight: 500; }
+.coupon-input { display: flex; gap: 8px; margin: 16px 0; }
+.coupon-input input { flex: 1; padding: 9px 12px; border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 13px; }
+.coupon-input input:focus { border-color: var(--rosegold); }
+.coupon-input button { padding: 9px 14px; background: var(--off-white); border: 1.5px solid var(--border); border-radius: var(--radius); font-size: 12px; color: var(--charcoal); transition: all var(--transition); }
+.coupon-input button:hover { border-color: var(--rosegold); color: var(--rosegold); }
+
+/* ══════════════════════════════════════ CHECKOUT */
+#view-checkout .checkout-wrapper {
+  max-width: 900px; margin: 0 auto; padding: 40px 20px;
+  display: grid; grid-template-columns: 1fr 320px; gap: 28px;
+}
+.checkout-form { display: flex; flex-direction: column; gap: 24px; }
+.checkout-section {
+  background: var(--white); border-radius: var(--radius-lg);
+  padding: 24px; box-shadow: 0 2px 12px var(--shadow-dark);
+}
+.checkout-section h3 {
+  font-family: var(--font-display); font-size: 18px; font-weight: 400;
+  margin-bottom: 18px; color: var(--charcoal);
+}
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.form-group { display: flex; flex-direction: column; gap: 6px; }
+.form-group.full { grid-column: 1/-1; }
+.form-group label { font-size: 11px; text-transform: uppercase; letter-spacing: 2px; color: var(--rosegold); font-weight: 500; }
+.form-group input, .form-group select, .form-group textarea {
+  padding: 10px 14px; border: 1.5px solid var(--border);
+  border-radius: var(--radius); font-size: 13px; color: var(--charcoal);
+  background: var(--off-white); transition: border-color var(--transition);
+}
+.form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--rosegold); background: var(--white); }
+.payment-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.payment-opt {
+  padding: 14px 10px; border: 2px solid var(--border); border-radius: var(--radius);
+  text-align: center; cursor: pointer; transition: all var(--transition);
+  font-size: 12px; color: var(--charcoal-light); display: flex; flex-direction: column; align-items: center; gap: 6px;
+}
+.payment-opt i { font-size: 20px; }
+.payment-opt:hover, .payment-opt.active { border-color: var(--rosegold); color: var(--rosegold); background: var(--rosegold-pale); }
+.delivery-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.delivery-opt {
+  padding: 14px; border: 2px solid var(--border); border-radius: var(--radius);
+  cursor: pointer; transition: all var(--transition);
+  display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--charcoal-light);
+}
+.delivery-opt:hover, .delivery-opt.active { border-color: var(--rosegold); color: var(--rosegold); background: var(--rosegold-pale); }
+.delivery-opt i { font-size: 18px; }
+.caucao-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px; }
+.caucao-opt {
+  padding: 12px 8px; border: 2px solid var(--border); border-radius: var(--radius);
+  text-align: center; cursor: pointer; transition: all var(--transition);
+  font-size: 11px; color: var(--charcoal-light); display: flex; flex-direction: column; align-items: center; gap: 6px;
+}
+.caucao-opt i { font-size: 18px; }
+.caucao-opt:hover, .caucao-opt.active { border-color: var(--rosegold); color: var(--rosegold); background: var(--rosegold-pale); }
+.terms-accept { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; font-size: 12px; color: var(--charcoal-light); line-height: 1.5; }
+.terms-accept input[type="checkbox"] { margin-top: 2px; accent-color: var(--rosegold); }
+.terms-accept a { color: var(--rosegold); text-decoration: underline; }
+
+/* ══════════════════════════════════════ ACCOUNT */
+#view-account .account-wrapper {
+  max-width: 1000px; margin: 0 auto; padding: 40px 20px;
+  display: grid; grid-template-columns: 260px 1fr; gap: 28px;
+}
+.account-sidebar { height: fit-content; }
+.profile-card {
+  background: var(--white); border-radius: var(--radius-lg); padding: 28px 24px;
+  text-align: center; box-shadow: 0 2px 12px var(--shadow-dark); margin-bottom: 16px;
+}
+.profile-avatar {
+  width: 80px; height: 80px; border-radius: 50%; background: var(--rosegold-pale);
+  margin: 0 auto 14px; display: flex; align-items: center; justify-content: center;
+  font-size: 28px; color: var(--rosegold); overflow: hidden;
+}
+.profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.profile-name  { font-family: var(--font-display); font-size: 20px; font-weight: 400; color: var(--charcoal); }
+.profile-email { font-size: 12px; color: var(--charcoal-light); margin-top: 4px; }
+.profile-badge { display: inline-block; margin-top: 10px; padding: 3px 12px; background: var(--rosegold-pale); border-radius: 20px; font-size: 10px; color: var(--rosegold); text-transform: uppercase; letter-spacing: 1.5px; }
+.account-nav { background: var(--white); border-radius: var(--radius-lg); overflow: hidden; box-shadow: 0 2px 12px var(--shadow-dark); }
+.account-nav-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 13px 20px; font-size: 13px; color: var(--charcoal-light);
+  border-left: 3px solid transparent; transition: all var(--transition); cursor: pointer;
+}
+.account-nav-item:hover, .account-nav-item.active {
+  color: var(--rosegold); border-left-color: var(--rosegold); background: var(--rosegold-pale);
+}
+.account-nav-item i { font-size: 14px; width: 16px; }
+.account-content {
+  background: var(--white); border-radius: var(--radius-lg);
+  padding: 28px; box-shadow: 0 2px 12px var(--shadow-dark); min-height: 400px;
+}
+.account-section { display: none; }
+.account-section.active { display: block; }
+.account-section h2 { font-family: var(--font-display); font-size: 24px; font-weight: 400; margin-bottom: 24px; }
+
+/* ══════════════════════════════════════ RESERVAS */
+.reservation-card {
+  border: 1.5px solid var(--border); border-radius: var(--radius-lg);
+  overflow: hidden; margin-bottom: 16px;
+}
+.reservation-header {
+  padding: 14px 20px; background: var(--off-white);
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  flex-wrap: wrap;
+}
+.reservation-id { font-weight: 600; font-size: 13px; color: var(--charcoal); }
+.reservation-date { font-size: 12px; color: var(--charcoal-light); }
+.status-badge {
+  padding: 4px 12px; border-radius: 20px; font-size: 11px; font-weight: 500;
+  text-transform: uppercase; letter-spacing: 1px;
+}
+.status-pendente     { background: #FFF3E0; color: #E65100; }
+.status-confirmado   { background: #E8F5E9; color: #2E7D32; }
+.status-em_andamento { background: #E3F2FD; color: #1565C0; }
+.status-finalizado   { background: #F3E5F5; color: #6A1B9A; }
+.status-cancelado    { background: #FFEBEE; color: #C62828; }
+.reservation-body { padding: 16px 20px; }
+.reservation-items-preview { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.res-item-mini {
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 10px; background: var(--off-white); border-radius: 6px;
+  font-size: 12px; color: var(--charcoal-light);
+}
+.res-item-mini img { width: 30px; height: 38px; object-fit: cover; border-radius: 4px; background: var(--rosegold-pale); }
+.reservation-footer {
+  padding: 12px 20px; border-top: 1px solid var(--border);
+  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+}
+.reservation-total { font-size: 15px; font-weight: 600; color: var(--charcoal); }
+.reservation-total small { font-weight: 400; color: var(--charcoal-light); font-size: 12px; }
+
+/* ══════════════════════════════════════ FAVORITOS VIEW */
+#view-favorites .section .product-grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+
+/* ══════════════════════════════════════ AUTH VIEWS */
+.auth-view {
+  min-height: calc(100vh - 120px);
+  display: flex; align-items: center; justify-content: center; padding: 40px 20px;
+}
+.auth-card {
+  background: var(--white); border-radius: var(--radius-lg);
+  padding: 44px 40px; width: 100%; max-width: 440px;
+  box-shadow: 0 4px 40px var(--shadow-dark);
+}
+.auth-logo { text-align: center; margin-bottom: 32px; }
+.auth-logo img { height: 52px; margin: 0 auto 10px; }
+.auth-title { font-family: var(--font-display); font-size: 26px; font-weight: 300; text-align: center; color: var(--charcoal); margin-bottom: 6px; }
+.auth-sub   { font-size: 13px; color: var(--charcoal-light); text-align: center; margin-bottom: 28px; }
+.auth-form  { display: flex; flex-direction: column; gap: 14px; }
+.auth-form .form-group { gap: 6px; }
+.auth-switch { text-align: center; font-size: 13px; color: var(--charcoal-light); margin-top: 20px; }
+.auth-switch a { color: var(--rosegold); font-weight: 500; }
+
+/* ══════════════════════════════════════ SOBRE / CONTATO */
+.about-wrapper { max-width: 900px; margin: 0 auto; padding: 60px 20px; }
+.about-hero { text-align: center; margin-bottom: 56px; }
+.about-hero h1 { font-family: var(--font-display); font-size: 48px; font-weight: 300; color: var(--charcoal); margin-bottom: 16px; }
+.about-hero p  { font-size: 16px; color: var(--charcoal-light); line-height: 1.8; max-width: 600px; margin: 0 auto; }
+.about-values { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 24px; margin-bottom: 56px; }
+.value-card { background: var(--white); border-radius: var(--radius-lg); padding: 28px 24px; text-align: center; box-shadow: 0 2px 12px var(--shadow-dark); }
+.value-icon { width: 56px; height: 56px; background: var(--rosegold-pale); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 16px; font-size: 22px; color: var(--rosegold); }
+.value-card h3 { font-family: var(--font-display); font-size: 18px; font-weight: 400; margin-bottom: 8px; }
+.value-card p  { font-size: 12px; color: var(--charcoal-light); line-height: 1.6; }
+
+/* ══════════════════════════════════════ ADMIN */
+#view-admin .admin-wrapper { max-width: 1200px; margin: 0 auto; padding: 32px 20px; }
+.admin-tabs { display: flex; gap: 4px; margin-bottom: 28px; background: var(--white); padding: 6px; border-radius: var(--radius-lg); width: fit-content; box-shadow: 0 2px 12px var(--shadow-dark); }
+.admin-tab { padding: 9px 20px; border-radius: var(--radius); font-size: 13px; color: var(--charcoal-light); transition: all var(--transition); }
+.admin-tab.active { background: var(--rosegold); color: var(--white); }
+.admin-tab-content { display: none; }
+.admin-tab-content.active { display: block; }
+.admin-table-wrapper { background: var(--white); border-radius: var(--radius-lg); box-shadow: 0 2px 12px var(--shadow-dark); overflow: hidden; }
+.admin-table { width: 100%; border-collapse: collapse; }
+.admin-table th { background: var(--rosegold-pale); padding: 12px 16px; text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--rosegold-dark); font-weight: 600; }
+.admin-table td { padding: 13px 16px; border-bottom: 1px solid var(--border); font-size: 13px; color: var(--charcoal); vertical-align: middle; }
+.admin-table tr:last-child td { border-bottom: none; }
+.admin-table tr:hover td { background: var(--off-white); }
+.admin-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+.admin-header h2 { font-family: var(--font-display); font-size: 24px; font-weight: 400; }
+.admin-stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 16px; margin-bottom: 28px; }
+.stat-card { background: var(--white); border-radius: var(--radius-lg); padding: 20px 24px; box-shadow: 0 2px 12px var(--shadow-dark); }
+.stat-label { font-size: 11px; text-transform: uppercase; letter-spacing: 2px; color: var(--charcoal-light); margin-bottom: 8px; }
+.stat-value { font-family: var(--font-display); font-size: 28px; font-weight: 400; color: var(--rosegold-dark); }
+.stat-value small { font-size: 14px; color: var(--charcoal-light); font-family: var(--font-body); }
+
+/* ══════════════════════════════════════ MODAL */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(74,74,74,.5);
+  backdrop-filter: blur(4px); z-index: 9000;
+  display: none; align-items: center; justify-content: center; padding: 20px;
+}
+.modal-overlay.active { display: flex; }
+.modal-box {
+  background: var(--white); border-radius: var(--radius-lg);
+  width: 100%; max-width: 560px; max-height: 90vh; overflow-y: auto;
+  padding: 36px; box-shadow: 0 20px 80px rgba(0,0,0,.2);
+  animation: modalIn .3s ease;
+}
+.modal-box.lg { max-width: 720px; }
+@keyframes modalIn { from { transform: scale(.92); opacity: 0; } to { transform: none; opacity: 1; } }
+.modal-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; }
+.modal-title { font-family: var(--font-display); font-size: 24px; font-weight: 400; color: var(--charcoal); }
+.modal-close { width: 34px; height: 34px; border-radius: 50%; background: var(--off-white); color: var(--charcoal-light); font-size: 16px; display: flex; align-items: center; justify-content: center; transition: all var(--transition); }
+.modal-close:hover { background: var(--rosegold-pale); color: var(--rosegold); }
+.modal-form { display: flex; flex-direction: column; gap: 14px; }
+.modal-form .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+/* ══════════════════════════════════════ BUTTONS */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 11px 24px; border-radius: var(--radius); font-size: 13px; font-weight: 500;
+  transition: all var(--transition); letter-spacing: .3px; cursor: pointer;
+}
+.btn-primary { background: var(--rosegold); color: var(--white); }
+.btn-primary:hover { background: var(--rosegold-dark); transform: translateY(-1px); box-shadow: 0 4px 16px var(--shadow); }
+.btn-secondary { background: transparent; border: 1.5px solid var(--rosegold); color: var(--rosegold); }
+.btn-secondary:hover { background: var(--rosegold-pale); }
+.btn-ghost { background: var(--off-white); color: var(--charcoal); border: 1.5px solid var(--border); }
+.btn-ghost:hover { border-color: var(--rosegold); color: var(--rosegold); }
+.btn-danger { background: var(--error); color: var(--white); }
+.btn-danger:hover { background: #b36060; }
+.btn-sm { padding: 7px 14px; font-size: 12px; }
+.btn-full { width: 100%; }
+.btn-icon { padding: 9px; border-radius: 50%; width: 38px; height: 38px; }
+.btn:disabled { opacity: .5; cursor: not-allowed; transform: none !important; }
+
+/* ══════════════════════════════════════ FOOTER */
+footer {
+  background: var(--charcoal); color: rgba(255,255,255,.7);
+  padding: 48px 20px 28px; margin-top: 60px;
+}
+.footer-inner { max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 40px; margin-bottom: 40px; }
+.footer-brand .logo-text { color: white; font-size: 22px; font-family: var(--font-display); }
+.footer-brand p { font-size: 12px; line-height: 1.8; margin-top: 12px; }
+.footer-col h4 { font-size: 11px; text-transform: uppercase; letter-spacing: 2px; color: var(--rosegold-light); margin-bottom: 16px; font-weight: 500; }
+.footer-col a { display: block; font-size: 12px; margin-bottom: 8px; opacity: .7; transition: opacity var(--transition); }
+.footer-col a:hover { opacity: 1; }
+.footer-bottom { border-top: 1px solid rgba(255,255,255,.1); padding-top: 20px; display: flex; justify-content: space-between; align-items: center; font-size: 11px; opacity: .5; flex-wrap: wrap; gap: 8px; }
+.social-links { display: flex; gap: 12px; margin-top: 16px; }
+.social-link { width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(255,255,255,.2); display: flex; align-items: center; justify-content: center; font-size: 14px; transition: all var(--transition); }
+.social-link:hover { border-color: var(--rosegold-light); color: var(--rosegold-light); }
+
+/* ══════════════════════════════════════ UTILS */
+.divider { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+.text-center { text-align: center; }
+.text-muted { color: var(--charcoal-light); font-size: 12px; }
+.highlight-rn { background: var(--rosegold-pale); border-left: 3px solid var(--rosegold); padding: 12px 16px; border-radius: 0 var(--radius) var(--radius) 0; font-size: 12px; color: var(--charcoal); margin: 12px 0; }
+.highlight-rn strong { color: var(--rosegold-dark); }
+
+/* ══════════════════════════════════════ RESPONSIVE */
+@media (max-width: 900px) {
+  .topbar-inner { grid-template-columns: auto auto; }
+  .search-bar { display: none; }
+  .banner-inner { flex-direction: column; }
+  .banner-img { display: none; }
+  #view-catalog .catalog-wrapper { grid-template-columns: 1fr; }
+  .filter-sidebar { display: none; }
+  #view-product .product-detail { grid-template-columns: 1fr; }
+  #view-cart .cart-wrapper { grid-template-columns: 1fr; }
+  #view-checkout .checkout-wrapper { grid-template-columns: 1fr; }
+  #view-account .account-wrapper { grid-template-columns: 1fr; }
+  .footer-inner { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 600px) {
+  .auth-card { padding: 32px 24px; }
+  .product-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .form-row { grid-template-columns: 1fr; }
+  .payment-options { grid-template-columns: 1fr 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- ══════════════════ LOADING ══════════════════ -->
+<div id="loading-overlay">
+  <div class="spinner"></div>
+  <p style="color:var(--charcoal-light);font-size:13px;">Carregando...</p>
+</div>
+
+<!-- ══════════════════ TOASTS ══════════════════ -->
+<div id="toast-container"></div>
+
+<!-- ══════════════════ TOPBAR ══════════════════ -->
+<header id="topbar">
+  <div class="topbar-inner">
+    <div class="logo" onclick="showView('home')" style="cursor:pointer">
+      <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 120'%3E%3Ctext y='90' font-size='100' fill='%23C49A7A'%3ES%3C/text%3E%3C/svg%3E" alt="S" id="logo-img">
+      <div>
+        <div class="logo-text">Soulfore</div>
+        <div class="logo-sub">Solution for Events</div>
+      </div>
+    </div>
+
+    <div class="search-bar">
+      <input type="text" id="search-input" placeholder="Buscar peças, categorias, tamanhos..." onkeyup="onSearchKey(event)">
+      <button onclick="doSearch()"><i class="fas fa-search"></i></button>
+    </div>
+
+    <div class="nav-icons">
+      <button class="nav-icon-btn" onclick="showView('catalog')" title="Catálogo">
+        <i class="fas fa-th-large"></i>
+      </button>
+      <button class="nav-icon-btn" onclick="requireAuth('favorites')" title="Favoritos">
+        <i class="fas fa-heart"></i>
+      </button>
+      <button class="nav-icon-btn" onclick="showView('cart')" title="Carrinho">
+        <i class="fas fa-shopping-bag"></i>
+        <span class="nav-badge" id="cart-count" style="display:none">0</span>
+      </button>
+      <button class="nav-icon-btn" id="btn-account" onclick="requireAuth('account')" title="Minha Conta">
+        <i class="fas fa-user"></i>
+      </button>
+    </div>
+  </div>
+</header>
+
+<!-- ══════════════════ CATEGORY NAV ══════════════════ -->
+<nav id="cat-nav">
+  <div class="cat-nav-inner">
+    <button class="cat-btn active" onclick="filterCategory('')">Todos</button>
+    <button class="cat-btn" onclick="filterCategory('Feminino')">👗 Feminino</button>
+    <button class="cat-btn" onclick="filterCategory('Masculino')">🤵 Masculino</button>
+    <button class="cat-btn" onclick="filterCategory('Infantil')">🎀 Infantil</button>
+    <button class="cat-btn" onclick="filterCategory('Casamento')">💍 Casamento</button>
+    <button class="cat-btn" onclick="filterCategory('Festa')">🥂 Festa</button>
+    <button class="cat-btn" onclick="filterCategory('Corporativo')">💼 Corporativo</button>
+    <button class="cat-btn" onclick="filterCategory('Festa Junina')">🎉 Festa Junina</button>
+    <button class="cat-btn" onclick="showView('about')">Sobre nós</button>
+    <button class="cat-btn" onclick="showView('contact')">Contato</button>
+  </div>
+</nav>
+
+<!-- ═══════════════════════════════════════════════════
+     VIEWS
+══════════════════════════════════════════════════════ -->
+
+<!-- ══ HOME ══ -->
+<div id="view-home" class="view active">
+  <div class="banner">
+    <div class="banner-inner">
+      <div class="banner-text">
+        <div class="banner-eyebrow">Aluguel de Trajes para Eventos</div>
+        <h1 class="banner-title">Vista o momento<br><em>com elegância</em></h1>
+        <p class="banner-desc">Encontre o traje perfeito para cada ocasião. Casamentos, festas, formaturas e muito mais com preços acessíveis e qualidade incomparável.</p>
+        <div class="banner-actions">
+          <button class="btn btn-primary" onclick="showView('catalog')">
+            <i class="fas fa-th-large"></i> Ver catálogo
+          </button>
+          <button class="btn btn-secondary" onclick="showView('about')">
+            Conheça a Soulfore
+          </button>
+        </div>
+      </div>
+      <div class="banner-img">
+        <img src="https://images.unsplash.com/photo-1537832816519-689ad163238b?w=600&q=80" alt="Moda para eventos" onerror="this.style.display='none'">
+      </div>
+    </div>
+  </div>
+
+  <!-- Destaques -->
+  <div class="section">
+    <div class="section-header">
+      <h2 class="section-title">Destaques da Temporada</h2>
+      <a class="section-link" onclick="showView('catalog')" style="cursor:pointer">Ver todos →</a>
+    </div>
+    <div class="product-grid" id="home-grid"></div>
+  </div>
+
+  <!-- Benefícios -->
+  <div style="background:var(--white); padding:48px 20px; border-top:1px solid var(--border); border-bottom:1px solid var(--border);">
+    <div class="section" style="padding:0 20px;">
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:32px;">
+        <div style="text-align:center;">
+          <div style="width:52px;height:52px;background:var(--rosegold-pale);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;font-size:20px;color:var(--rosegold)"><i class="fas fa-shield-alt"></i></div>
+          <h4 style="font-family:var(--font-display);font-size:17px;font-weight:400;margin-bottom:6px">Caução Protegido</h4>
+          <p style="font-size:12px;color:var(--charcoal-light)">Seu depósito devolvido em até 24h após a conferência da peça</p>
+        </div>
+        <div style="text-align:center;">
+          <div style="width:52px;height:52px;background:var(--rosegold-pale);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;font-size:20px;color:var(--rosegold)"><i class="fas fa-tags"></i></div>
+          <h4 style="font-family:var(--font-display);font-size:17px;font-weight:400;margin-bottom:6px">Sinal de 30%</h4>
+          <p style="font-size:12px;color:var(--charcoal-light)">Reserve com apenas 30% do valor. Pague o restante até 48h antes da retirada</p>
+        </div>
+        <div style="text-align:center;">
+          <div style="width:52px;height:52px;background:var(--rosegold-pale);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;font-size:20px;color:var(--rosegold)"><i class="fas fa-undo"></i></div>
+          <h4 style="font-family:var(--font-display);font-size:17px;font-weight:400;margin-bottom:6px">Cancelamento Flex</h4>
+          <p style="font-size:12px;color:var(--charcoal-light)">Cancele com mais de 7 dias de antecedência e receba 100% de estorno</p>
+        </div>
+        <div style="text-align:center;">
+          <div style="width:52px;height:52px;background:var(--rosegold-pale);border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;font-size:20px;color:var(--rosegold)"><i class="fas fa-truck"></i></div>
+          <h4 style="font-family:var(--font-display);font-size:17px;font-weight:400;margin-bottom:6px">Retirada ou Entrega</h4>
+          <p style="font-size:12px;color:var(--charcoal-light)">Retire na loja ou receba em casa com total comodidade</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ CATALOG ══ -->
+<div id="view-catalog" class="view">
+  <div class="catalog-wrapper">
+    <aside class="filter-sidebar">
+      <h3 class="filter-title">Filtrar</h3>
+      <div class="filter-group">
+        <label>Categoria</label>
+        <select id="f-categoria" onchange="applyCatalogFilters()">
+          <option value="">Todas</option>
+          <option>Feminino</option><option>Masculino</option><option>Infantil</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label>Tipo de Evento</label>
+        <select id="f-evento" onchange="applyCatalogFilters()">
+          <option value="">Todos</option>
+          <option>Casamento</option><option>Festa</option><option>Formatura</option>
+          <option>Corporativo</option><option>Festa Junina</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label>Tamanho</label>
+        <select id="f-tamanho" onchange="applyCatalogFilters()">
+          <option value="">Todos</option>
+          <option>PP</option><option>P</option><option>M</option><option>G</option><option>GG</option>
+          <option>36</option><option>38</option><option>40</option><option>42</option><option>44</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label>Faixa de Preço (R$)</label>
+        <div class="filter-row">
+          <input type="number" id="f-pmin" placeholder="Min" onchange="applyCatalogFilters()">
+          <input type="number" id="f-pmax" placeholder="Max" onchange="applyCatalogFilters()">
+        </div>
+      </div>
+      <button class="filter-clear" onclick="clearFilters()">Limpar filtros</button>
+    </aside>
+    <main>
+      <div class="catalog-results-header">
+        <span class="results-count" id="catalog-count">Carregando...</span>
+        <select class="sort-select" id="catalog-sort" onchange="applyCatalogFilters()">
+          <option value="recente">Mais recentes</option>
+          <option value="preco_asc">Menor preço</option>
+          <option value="preco_desc">Maior preço</option>
+          <option value="nome">A-Z</option>
+        </select>
+      </div>
+      <div class="product-grid" id="catalog-grid"></div>
+    </main>
+  </div>
+</div>
+
+<!-- ══ PRODUCT DETAIL ══ -->
+<div id="view-product" class="view">
+  <div class="product-detail" id="product-detail-content"></div>
+</div>
+
+<!-- ══ CART ══ -->
+<div id="view-cart" class="view">
+  <div class="section" style="padding-bottom:8px">
+    <h2 class="section-title" style="font-family:var(--font-display)">Meu Carrinho</h2>
+  </div>
+  <div class="cart-wrapper">
+    <div>
+      <div id="cart-items-list"></div>
+    </div>
+    <div>
+      <div class="order-summary">
+        <h3 class="summary-title">Resumo do Pedido</h3>
+        <div id="summary-items"></div>
+        <div class="coupon-input">
+          <input type="text" id="coupon-field" placeholder="Código de cupom" style="text-transform:uppercase">
+          <button onclick="applyCoupon()">Aplicar</button>
+        </div>
+        <div id="coupon-feedback" style="font-size:12px;margin-bottom:10px;display:none"></div>
+        <hr class="divider">
+        <div class="summary-row total" id="summary-total">
+          <span>Total</span><span>R$ 0,00</span>
+        </div>
+        <div class="summary-row sinal" id="summary-sinal" style="display:none">
+          <span>Sinal agora (30%)</span><span></span>
+        </div>
+        <div class="summary-row" id="summary-saldo" style="display:none;color:var(--charcoal-light)">
+          <span>Saldo restante</span><span></span>
+        </div>
+        <div class="highlight-rn" style="margin-top:12px;display:none" id="rn-info">
+          <strong>RN01:</strong> Pague 30% agora para confirmar. O restante deve ser quitado 48h antes da retirada.
+        </div>
+        <button class="btn btn-primary btn-full" style="margin-top:16px" onclick="goToCheckout()">
+          <i class="fas fa-lock"></i> Finalizar Reserva
+        </button>
+        <button class="btn btn-ghost btn-full" style="margin-top:8px" onclick="showView('catalog')">
+          Continuar comprando
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ CHECKOUT ══ -->
+<div id="view-checkout" class="view">
+  <div class="section" style="padding-bottom:8px">
+    <h2 class="section-title" style="font-family:var(--font-display)">Finalizar Reserva</h2>
+  </div>
+  <div class="checkout-wrapper">
+    <div class="checkout-form">
+      <!-- Datas -->
+      <div class="checkout-section">
+        <h3>📅 Período de Locação</h3>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Data de Retirada</label>
+            <input type="date" id="co-retirada" min="">
+          </div>
+          <div class="form-group">
+            <label>Data de Devolução</label>
+            <input type="date" id="co-devolucao" min="">
+          </div>
+        </div>
+      </div>
+      <!-- Entrega -->
+      <div class="checkout-section">
+        <h3>🚚 Modalidade de Entrega</h3>
+        <div class="delivery-options">
+          <div class="delivery-opt active" onclick="selectDelivery('retirada',this)">
+            <i class="fas fa-store"></i>
+            <div><strong style="display:block;font-size:13px;margin-bottom:2px">Retirada na loja</strong><span style="font-size:11px">Grátis</span></div>
+          </div>
+          <div class="delivery-opt" onclick="selectDelivery('entrega',this)">
+            <i class="fas fa-truck"></i>
+            <div><strong style="display:block;font-size:13px;margin-bottom:2px">Entrega em domicílio</strong><span style="font-size:11px">Consultar valor</span></div>
+          </div>
+        </div>
+        <div id="endereco-entrega-group" style="display:none;margin-top:16px">
+          <div class="form-group full">
+            <label>Endereço de Entrega</label>
+            <input type="text" id="co-endereco" placeholder="Rua, número, bairro, cidade">
+          </div>
+        </div>
+      </div>
+      <!-- Pagamento -->
+      <div class="checkout-section">
+        <h3>💳 Forma de Pagamento do Sinal</h3>
+        <div class="payment-options">
+          <div class="payment-opt" onclick="selectPayment('cartao',this)">
+            <i class="fas fa-credit-card"></i> Cartão
+          </div>
+          <div class="payment-opt" onclick="selectPayment('pix',this)">
+            <i class="fas fa-qrcode"></i> Pix
+          </div>
+          <div class="payment-opt" onclick="selectPayment('boleto',this)">
+            <i class="fas fa-barcode"></i> Boleto
+          </div>
+        </div>
+      </div>
+      <!-- Caução -->
+      <div class="checkout-section">
+        <h3>🔒 Garantia (Caução)</h3>
+        <p style="font-size:13px;color:var(--charcoal-light);margin-bottom:10px">O caução equivale a 40% do valor de reposição das peças e é devolvido em até 24h após a conferência. <strong style="color:var(--rosegold)">RN04</strong></p>
+        <div id="caucao-valor" style="font-size:20px;font-weight:600;color:var(--rosegold-dark);margin-bottom:14px">R$ 0,00</div>
+        <div class="caucao-options">
+          <div class="caucao-opt" onclick="selectCaucao('cartao',this)">
+            <i class="fas fa-credit-card"></i> Pré-autorização
+          </div>
+          <div class="caucao-opt" onclick="selectCaucao('deposito',this)">
+            <i class="fas fa-university"></i> Depósito
+          </div>
+          <div class="caucao-opt" onclick="selectCaucao('promissoria',this)">
+            <i class="fas fa-file-signature"></i> Nota Promissória
+          </div>
+        </div>
+      </div>
+      <!-- Termos -->
+      <div class="checkout-section">
+        <h3>📄 Termos e Condições</h3>
+        <div style="background:var(--off-white);border-radius:var(--radius);padding:16px;font-size:12px;color:var(--charcoal-light);line-height:1.7;max-height:160px;overflow-y:auto;margin-bottom:14px">
+          Ao confirmar a reserva, você declara estar ciente das Regras de Negócio da Soulfore: pagamento de sinal (30%), caução (40% do valor de reposição), multa por atraso na devolução (50%/dia), política de cancelamento (estorno integral se > 7 dias, sem estorno se &lt; 7 dias), taxa de higienização técnica (15%) e cobrança por avarias (valor de reposição + 20%).
+        </div>
+        <label class="terms-accept">
+          <input type="checkbox" id="co-termos">
+          Li e aceito os <a onclick="showTermsModal()" style="cursor:pointer">Termos e Condições</a> da Soulfore
+        </label>
+      </div>
+    </div>
+    <!-- Resumo checkout -->
+    <div>
+      <div class="order-summary" id="checkout-summary">
+        <h3 class="summary-title">Sua Reserva</h3>
+        <div id="checkout-summary-items"></div>
+        <hr class="divider">
+        <div class="summary-row"><span>Subtotal</span><span id="co-subtotal">R$ 0,00</span></div>
+        <div class="summary-row" id="co-desconto-row" style="display:none;color:var(--success)"><span>Desconto</span><span id="co-desconto">- R$ 0,00</span></div>
+        <div class="summary-row total"><span>Total</span><span id="co-total">R$ 0,00</span></div>
+        <div class="summary-row sinal"><span>Sinal (30%)</span><span id="co-sinal">R$ 0,00</span></div>
+        <div class="summary-row" style="color:var(--charcoal-light)"><span>Caução (40%)</span><span id="co-caucao-res">R$ 0,00</span></div>
+        <div class="summary-row"><span>Restante (até 48h antes)</span><span id="co-restante">R$ 0,00</span></div>
+        <button class="btn btn-primary btn-full" style="margin-top:20px" onclick="confirmarReserva()">
+          <i class="fas fa-check"></i> Confirmar Reserva
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ ACCOUNT ══ -->
+<div id="view-account" class="view">
+  <div class="account-wrapper">
+    <div class="account-sidebar">
+      <div class="profile-card">
+        <div class="profile-avatar" id="profile-avatar-el">
+          <i class="fas fa-user"></i>
+        </div>
+        <div class="profile-name" id="profile-name-el">—</div>
+        <div class="profile-email" id="profile-email-el">—</div>
+        <div class="profile-badge" id="profile-badge-el">cliente</div>
+      </div>
+      <nav class="account-nav">
+        <div class="account-nav-item active" onclick="switchAccountTab('perfil',this)"><i class="fas fa-user"></i> Meu Perfil</div>
+        <div class="account-nav-item" onclick="switchAccountTab('reservas',this)"><i class="fas fa-calendar-check"></i> Minhas Reservas</div>
+        <div class="account-nav-item" onclick="switchAccountTab('senha',this)"><i class="fas fa-key"></i> Alterar Senha</div>
+        <div class="account-nav-item" id="admin-nav-link" style="display:none" onclick="showView('admin')"><i class="fas fa-cog"></i> Painel Admin</div>
+        <div class="account-nav-item" onclick="logout()" style="color:var(--error)"><i class="fas fa-sign-out-alt"></i> Sair</div>
+      </nav>
+    </div>
+    <div class="account-content">
+      <!-- PERFIL -->
+      <div class="account-section active" id="acc-perfil">
+        <h2>Meu Perfil</h2>
+        <div class="modal-form">
+          <div class="form-row">
+            <div class="form-group"><label>Nome completo</label><input type="text" id="acc-nome"></div>
+            <div class="form-group"><label>E-mail</label><input type="text" id="acc-email" disabled style="opacity:.6"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label>CPF</label><input type="text" id="acc-cpf" disabled style="opacity:.6"></div>
+            <div class="form-group"><label>Telefone</label><input type="text" id="acc-telefone"></div>
+          </div>
+          <div class="form-group full"><label>Endereço</label><input type="text" id="acc-endereco" placeholder="Rua, número, bairro, cidade"></div>
+          <div style="display:flex;gap:12px;flex-wrap:wrap">
+            <button class="btn btn-primary" onclick="saveProfile()"><i class="fas fa-save"></i> Salvar</button>
+          </div>
+        </div>
+      </div>
+      <!-- RESERVAS -->
+      <div class="account-section" id="acc-reservas">
+        <h2>Minhas Reservas</h2>
+        <div id="my-reservations-list"></div>
+      </div>
+      <!-- SENHA -->
+      <div class="account-section" id="acc-senha">
+        <h2>Alterar Senha</h2>
+        <div class="modal-form" style="max-width:400px">
+          <div class="form-group"><label>Senha atual</label><input type="password" id="pwd-atual"></div>
+          <div class="form-group"><label>Nova senha</label><input type="password" id="pwd-nova"></div>
+          <div class="form-group"><label>Confirmar nova senha</label><input type="password" id="pwd-conf"></div>
+          <button class="btn btn-primary" onclick="changePassword()"><i class="fas fa-key"></i> Alterar senha</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ FAVORITES ══ -->
+<div id="view-favorites" class="view">
+  <div class="section">
+    <div class="section-header">
+      <h2 class="section-title">Meus Favoritos</h2>
+    </div>
+    <div class="product-grid" id="favorites-grid"></div>
+    <div id="favorites-empty" style="display:none;text-align:center;padding:60px 20px;color:var(--charcoal-light)">
+      <i class="fas fa-heart" style="font-size:48px;color:var(--rosegold-light);display:block;margin-bottom:16px"></i>
+      <p style="font-family:var(--font-display);font-size:22px;margin-bottom:8px">Nenhum favorito ainda</p>
+      <p style="font-size:13px;margin-bottom:20px">Explore o catálogo e salve suas peças preferidas</p>
+      <button class="btn btn-primary" onclick="showView('catalog')">Ver catálogo</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ ABOUT ══ -->
+<div id="view-about" class="view">
+  <div class="about-wrapper">
+    <div class="about-hero">
+      <h1>Nossa História</h1>
+      <p>A Soulfore nasceu da paixão por moda e eventos. Acreditamos que cada pessoa merece se sentir especial em momentos únicos, sem precisar comprometer o orçamento.</p>
+    </div>
+    <div class="about-values">
+      <div class="value-card"><div class="value-icon"><i class="fas fa-star"></i></div><h3>Qualidade</h3><p>Acervo selecionado e revisado após cada locação, sempre em estado impecável</p></div>
+      <div class="value-card"><div class="value-icon"><i class="fas fa-heart"></i></div><h3>Paixão</h3><p>Amamos o que fazemos. Cada peça é tratada com o mesmo cuidado de uma boutique de luxo</p></div>
+      <div class="value-card"><div class="value-icon"><i class="fas fa-handshake"></i></div><h3>Confiança</h3><p>Relação transparente com nossos clientes. Regras claras, sem surpresas</p></div>
+      <div class="value-card"><div class="value-icon"><i class="fas fa-leaf"></i></div><h3>Sustentabilidade</h3><p>Alugar é consciente. Menos desperdício, mais elegância compartilhada</p></div>
+    </div>
+    <div style="background:var(--white);border-radius:var(--radius-lg);padding:36px;box-shadow:0 2px 12px var(--shadow-dark);text-align:center">
+      <h2 style="font-family:var(--font-display);font-size:28px;font-weight:300;margin-bottom:12px">Soulfore — Solution for Events</h2>
+      <p style="color:var(--charcoal-light);font-size:14px;line-height:1.8">Especialistas em aluguel de trajes para eventos sociais, corporativos e festivos.<br>Atendemos toda a região com entrega e retirada na loja.</p>
+      <div class="social-links" style="justify-content:center;margin-top:20px">
+        <a href="#" class="social-link" style="color:white"><i class="fab fa-instagram"></i></a>
+        <a href="#" class="social-link" style="color:white"><i class="fab fa-whatsapp"></i></a>
+        <a href="#" class="social-link" style="color:white"><i class="fab fa-facebook"></i></a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ CONTACT ══ -->
+<div id="view-contact" class="view">
+  <div class="about-wrapper">
+    <div class="about-hero">
+      <h1>Entre em Contato</h1>
+      <p>Dúvidas, sugestões ou precisa de ajuda para escolher sua peça? Estamos aqui!</p>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:28px">
+      <div style="background:var(--white);border-radius:var(--radius-lg);padding:28px;box-shadow:0 2px 12px var(--shadow-dark)">
+        <h3 style="font-family:var(--font-display);font-size:20px;font-weight:400;margin-bottom:20px">Fale Conosco</h3>
+        <div class="modal-form">
+          <div class="form-group"><label>Nome</label><input type="text" placeholder="Seu nome"></div>
+          <div class="form-group"><label>E-mail</label><input type="email" placeholder="seu@email.com"></div>
+          <div class="form-group"><label>Mensagem</label><textarea rows="4" placeholder="Sua mensagem..." style="resize:none;border:1.5px solid var(--border);border-radius:var(--radius);padding:10px;width:100%"></textarea></div>
+          <button class="btn btn-primary" onclick="toast('Mensagem enviada! Retornaremos em breve.','success')"><i class="fas fa-paper-plane"></i> Enviar</button>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <div style="background:var(--white);border-radius:var(--radius-lg);padding:24px;box-shadow:0 2px 12px var(--shadow-dark)">
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px"><i class="fas fa-map-marker-alt" style="color:var(--rosegold);font-size:20px;width:24px"></i><div><strong>Endereço</strong><br><span style="font-size:12px;color:var(--charcoal-light)">Rua das Flores, 123 — Centro<br>Campos do Jordão – SP</span></div></div>
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px"><i class="fas fa-phone" style="color:var(--rosegold);font-size:20px;width:24px"></i><div><strong>Telefone</strong><br><span style="font-size:12px;color:var(--charcoal-light)">(12) 9 9999-9999</span></div></div>
+          <div style="display:flex;align-items:center;gap:12px"><i class="fas fa-envelope" style="color:var(--rosegold);font-size:20px;width:24px"></i><div><strong>E-mail</strong><br><span style="font-size:12px;color:var(--charcoal-light)">contato@soulfore.com</span></div></div>
+        </div>
+        <div style="background:var(--rosegold-pale);border-radius:var(--radius-lg);padding:24px">
+          <h4 style="font-family:var(--font-display);font-size:17px;font-weight:400;margin-bottom:10px">Horário de Atendimento</h4>
+          <p style="font-size:12px;color:var(--charcoal-light);line-height:2">Seg–Sex: 9h às 18h<br>Sábado: 9h às 14h<br>Domingo: Fechado</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ LOGIN ══ -->
+<div id="view-login" class="view">
+  <div class="auth-view">
+    <div class="auth-card">
+      <div class="auth-logo">
+        <div style="font-family:var(--font-display);font-size:40px;color:var(--rosegold)">S</div>
+        <div class="logo-text">Soulfore</div>
+      </div>
+      <h2 class="auth-title">Bem-vindo de volta</h2>
+      <p class="auth-sub">Entre na sua conta para continuar</p>
+      <div class="auth-form">
+        <div class="form-group"><label>E-mail</label><input type="email" id="login-email" placeholder="seu@email.com" onkeyup="authKeyEnter(event,'login')"></div>
+        <div class="form-group"><label>Senha</label><input type="password" id="login-senha" placeholder="••••••••" onkeyup="authKeyEnter(event,'login')"></div>
+        <button class="btn btn-primary btn-full" onclick="doLogin()">Entrar</button>
+        <button class="btn btn-ghost btn-full" style="font-size:12px;color:var(--charcoal-light)" onclick="showView('forgot')">Esqueci minha senha</button>
+      </div>
+      <div class="auth-switch">Não tem conta? <a onclick="showView('register')" style="cursor:pointer">Criar conta</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ REGISTER ══ -->
+<div id="view-register" class="view">
+  <div class="auth-view">
+    <div class="auth-card" style="max-width:520px">
+      <div class="auth-logo">
+        <div style="font-family:var(--font-display);font-size:40px;color:var(--rosegold)">S</div>
+        <div class="logo-text">Soulfore</div>
+      </div>
+      <h2 class="auth-title">Criar conta</h2>
+      <p class="auth-sub">Junte-se à Soulfore e alugue com elegância</p>
+      <div class="auth-form">
+        <div class="form-row">
+          <div class="form-group"><label>Nome completo</label><input type="text" id="reg-nome" placeholder="Seu nome"></div>
+          <div class="form-group"><label>CPF</label><input type="text" id="reg-cpf" placeholder="000.000.000-00" maxlength="14" oninput="maskCPF(this)"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Data de nascimento</label><input type="date" id="reg-nasc"></div>
+          <div class="form-group"><label>Telefone</label><input type="text" id="reg-tel" placeholder="(00) 9 0000-0000" maxlength="16" oninput="maskPhone(this)"></div>
+        </div>
+        <div class="form-group full"><label>E-mail</label><input type="email" id="reg-email" placeholder="seu@email.com"></div>
+        <div class="form-row">
+          <div class="form-group"><label>Senha</label><input type="password" id="reg-senha" placeholder="Mín. 6 caracteres"></div>
+          <div class="form-group"><label>Confirmar senha</label><input type="password" id="reg-conf" placeholder="Repetir senha"></div>
+        </div>
+        <label class="terms-accept">
+          <input type="checkbox" id="reg-termos">
+          Aceito os <a onclick="showTermsModal()" style="cursor:pointer">Termos e Condições</a>
+        </label>
+        <button class="btn btn-primary btn-full" onclick="doRegister()"><i class="fas fa-user-plus"></i> Criar conta</button>
+      </div>
+      <div class="auth-switch">Já tem conta? <a onclick="showView('login')" style="cursor:pointer">Entrar</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ FORGOT PASSWORD ══ -->
+<div id="view-forgot" class="view">
+  <div class="auth-view">
+    <div class="auth-card">
+      <div class="auth-logo">
+        <div style="font-family:var(--font-display);font-size:40px;color:var(--rosegold)">S</div>
+      </div>
+      <h2 class="auth-title">Recuperar senha</h2>
+      <p class="auth-sub">Informe seu e-mail para receber o link de redefinição</p>
+      <div class="auth-form">
+        <div class="form-group"><label>E-mail</label><input type="email" id="forgot-email" placeholder="seu@email.com"></div>
+        <button class="btn btn-primary btn-full" onclick="doForgot()">Enviar link de recuperação</button>
+        <button class="btn btn-ghost btn-full" onclick="showView('login')">Voltar ao login</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ ADMIN ══ -->
+<div id="view-admin" class="view">
+  <div class="admin-wrapper">
+    <div class="admin-header">
+      <h2 style="font-family:var(--font-display);font-size:28px;font-weight:400">Painel Administrativo</h2>
+      <button class="btn btn-ghost btn-sm" onclick="showView('account')"><i class="fas fa-arrow-left"></i> Voltar</button>
+    </div>
+    <div class="admin-stats" id="admin-stats"></div>
+    <div class="admin-tabs">
+      <button class="admin-tab active" onclick="switchAdminTab('produtos',this)">Produtos</button>
+      <button class="admin-tab" onclick="switchAdminTab('locacoes',this)">Locações</button>
+      <button class="admin-tab" onclick="switchAdminTab('clientes',this)">Clientes</button>
+    </div>
+    <!-- Produtos -->
+    <div class="admin-tab-content active" id="admin-produtos">
+      <div style="display:flex;justify-content:flex-end;margin-bottom:14px">
+        <button class="btn btn-primary btn-sm" onclick="openProductModal()"><i class="fas fa-plus"></i> Novo Produto</button>
+      </div>
+      <div class="admin-table-wrapper">
+        <table class="admin-table">
+          <thead><tr><th>Foto</th><th>Nome</th><th>Categoria</th><th>Tamanho</th><th>Preço/Aluguel</th><th>Estoque</th><th>Ações</th></tr></thead>
+          <tbody id="admin-produtos-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+    <!-- Locações -->
+    <div class="admin-tab-content" id="admin-locacoes">
+      <div class="admin-table-wrapper">
+        <table class="admin-table">
+          <thead><tr><th>#</th><th>Cliente</th><th>Retirada</th><th>Devolução</th><th>Status</th><th>Total</th><th>Ações</th></tr></thead>
+          <tbody id="admin-locacoes-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+    <!-- Clientes -->
+    <div class="admin-tab-content" id="admin-clientes">
+      <div class="admin-table-wrapper">
+        <table class="admin-table">
+          <thead><tr><th>Nome</th><th>E-mail</th><th>CPF</th><th>Status</th><th>Cadastro</th><th>Ações</th></tr></thead>
+          <tbody id="admin-clientes-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ MODAIS ══════════════ -->
+<!-- Modal Produto (admin) -->
+<div class="modal-overlay" id="modal-product">
+  <div class="modal-box lg">
+    <div class="modal-header">
+      <h2 class="modal-title" id="modal-product-title">Novo Produto</h2>
+      <button class="modal-close" onclick="closeModal('modal-product')"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-form" id="modal-product-form">
+      <input type="hidden" id="prod-id">
+      <div class="form-row">
+        <div class="form-group"><label>Nome *</label><input type="text" id="prod-nome" placeholder="Nome da peça"></div>
+        <div class="form-group"><label>Categoria</label>
+          <select id="prod-categoria"><option value="">Selecione</option><option>Feminino</option><option>Masculino</option><option>Infantil</option></select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Tamanho</label><input type="text" id="prod-tamanho" placeholder="P, M, G, 38..."></div>
+        <div class="form-group"><label>Cor</label><input type="text" id="prod-cor" placeholder="Vermelho, Preto..."></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Tipo de Evento</label>
+          <select id="prod-evento"><option value="">Selecione</option><option>Casamento</option><option>Festa</option><option>Formatura</option><option>Corporativo</option><option>Festa Junina</option></select>
+        </div>
+        <div class="form-group"><label>Estoque</label><input type="number" id="prod-estoque" min="0" value="1"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Preço de Aluguel (R$) *</label><input type="number" id="prod-preco" step="0.01" min="0" placeholder="0,00"></div>
+        <div class="form-group"><label>Valor de Reposição (R$)</label><input type="number" id="prod-reposicao" step="0.01" min="0" placeholder="0,00"><span style="font-size:11px;color:var(--charcoal-light)">Usado no caução (RN04)</span></div>
+      </div>
+      <div class="form-group full"><label>Imagem Principal (URL)</label><input type="url" id="prod-imagem" placeholder="https://..."></div>
+      <div class="form-group full"><label>Descrição</label><textarea id="prod-descricao" rows="3" style="border:1.5px solid var(--border);border-radius:var(--radius);padding:10px;width:100%;resize:vertical" placeholder="Descreva a peça..."></textarea></div>
+      <div class="form-group full"><label>Política de Uso</label><textarea id="prod-politica" rows="2" style="border:1.5px solid var(--border);border-radius:var(--radius);padding:10px;width:100%;resize:vertical" placeholder="Cuidados, restrições..."></textarea></div>
+      <div style="display:flex;gap:12px;justify-content:flex-end">
+        <button class="btn btn-ghost" onclick="closeModal('modal-product')">Cancelar</button>
+        <button class="btn btn-primary" onclick="saveProduct()"><i class="fas fa-save"></i> Salvar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Atualizar Status (admin) -->
+<div class="modal-overlay" id="modal-status">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h2 class="modal-title">Atualizar Status da Locação</h2>
+      <button class="modal-close" onclick="closeModal('modal-status')"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-form">
+      <input type="hidden" id="status-locacao-id">
+      <div class="form-group"><label>Novo Status</label>
+        <select id="status-novo">
+          <option value="pendente">Pendente</option>
+          <option value="confirmado">Confirmado</option>
+          <option value="em_andamento">Em andamento</option>
+          <option value="finalizado">Finalizado</option>
+          <option value="cancelado">Cancelado</option>
+        </select>
+      </div>
+      <div id="devolucao-group" style="display:none">
+        <div class="form-group"><label>Data de Devolução Real</label><input type="date" id="status-devolucao"></div>
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;margin-top:8px">
+          <input type="checkbox" id="status-limpeza"> Aplicar taxa de limpeza técnica (15%) — RN09
+        </label>
+      </div>
+      <div class="form-group"><label>Observações</label><textarea id="status-obs" rows="3" style="border:1.5px solid var(--border);border-radius:var(--radius);padding:10px;width:100%;resize:none"></textarea></div>
+      <div style="display:flex;gap:12px;justify-content:flex-end">
+        <button class="btn btn-ghost" onclick="closeModal('modal-status')">Cancelar</button>
+        <button class="btn btn-primary" onclick="saveStatus()"><i class="fas fa-check"></i> Salvar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Detalhe Reserva -->
+<div class="modal-overlay" id="modal-reserva">
+  <div class="modal-box lg">
+    <div class="modal-header">
+      <h2 class="modal-title" id="modal-res-title">Detalhes da Reserva</h2>
+      <button class="modal-close" onclick="closeModal('modal-reserva')"><i class="fas fa-times"></i></button>
+    </div>
+    <div id="modal-res-content"></div>
+  </div>
+</div>
+
+<!-- Modal Termos -->
+<div class="modal-overlay" id="modal-terms">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h2 class="modal-title">Termos e Condições</h2>
+      <button class="modal-close" onclick="closeModal('modal-terms')"><i class="fas fa-times"></i></button>
+    </div>
+    <div style="font-size:13px;color:var(--charcoal-light);line-height:1.8;max-height:400px;overflow-y:auto">
+      <p><strong style="color:var(--rosegold-dark)">RN01 — Sinal:</strong> 30% do valor total na confirmação. Saldo em até 48h antes da retirada.</p>
+      <p style="margin-top:12px"><strong style="color:var(--rosegold-dark)">RN02 — Multa por Atraso:</strong> 50% da diária por cada dia excedente.</p>
+      <p style="margin-top:12px"><strong style="color:var(--rosegold-dark)">RN03 — Cancelamento:</strong> Estorno integral se > 7 dias. Sem estorno se ≤ 7 dias.</p>
+      <p style="margin-top:12px"><strong style="color:var(--rosegold-dark)">RN04 — Caução:</strong> 40% do valor de reposição. Devolvido em 24h após conferência.</p>
+      <p style="margin-top:12px"><strong style="color:var(--rosegold-dark)">RN08 — Avarias:</strong> Valor de reposição + 20% de taxa operacional.</p>
+      <p style="margin-top:12px"><strong style="color:var(--rosegold-dark)">RN09 — Higienização:</strong> Taxa de 15% sobre peças com sujidade excessiva.</p>
+      <p style="margin-top:12px"><strong style="color:var(--rosegold-dark)">RN10 — Bloqueio:</strong> Clientes inadimplentes são bloqueados automaticamente.</p>
+    </div>
+    <div style="text-align:right;margin-top:20px">
+      <button class="btn btn-primary" onclick="closeModal('modal-terms')">Entendi</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ FOOTER ══════════════ -->
+<footer>
+  <div class="footer-inner">
+    <div class="footer-brand">
+      <div class="logo-text">Soulfore</div>
+      <p>Aluguel de trajes para eventos sociais e corporativos.<br>Vista o momento com elegância.</p>
+      <div class="social-links">
+        <a href="#" class="social-link" style="color:white"><i class="fab fa-instagram"></i></a>
+        <a href="#" class="social-link" style="color:white"><i class="fab fa-whatsapp"></i></a>
+        <a href="#" class="social-link" style="color:white"><i class="fab fa-facebook"></i></a>
+      </div>
+    </div>
+    <div class="footer-col">
+      <h4>Navegação</h4>
+      <a onclick="showView('home')" style="cursor:pointer">Home</a>
+      <a onclick="showView('catalog')" style="cursor:pointer">Catálogo</a>
+      <a onclick="showView('about')" style="cursor:pointer">Sobre nós</a>
+      <a onclick="showView('contact')" style="cursor:pointer">Contato</a>
+    </div>
+    <div class="footer-col">
+      <h4>Conta</h4>
+      <a onclick="requireAuth('account')" style="cursor:pointer">Minha conta</a>
+      <a onclick="requireAuth('favorites')" style="cursor:pointer">Favoritos</a>
+      <a onclick="requireAuth('account')" style="cursor:pointer">Minhas reservas</a>
+    </div>
+    <div class="footer-col">
+      <h4>Atendimento</h4>
+      <a href="#">(12) 9 9999-9999</a>
+      <a href="#">contato@soulfore.com</a>
+      <a href="#">Seg–Sex 9h–18h</a>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>© 2026 Soulfore — Solution for Events. Todos os direitos reservados.</span>
+    <span>Desenvolvido com ♥ — IFSP Campos do Jordão</span>
+  </div>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>
